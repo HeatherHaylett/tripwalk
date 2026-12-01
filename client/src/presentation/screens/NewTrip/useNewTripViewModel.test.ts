@@ -65,6 +65,40 @@ test('submitting valid input calls through with the right ownerId and input shap
   expect(tripRepositoryTest.lastOwnerId).toBe(ownerId);
 });
 
+test('calls onCreated after a trip is created successfully.', async () => {
+  const onCreated = jest.fn();
+  const { result } = await renderHook(() =>
+    useNewTripViewModel(new TripRepositoryTest(), onCreated),
+  );
+  await act(() => {
+    result.current.setTripName('First trip');
+    result.current.setDestination('Tokyo');
+  });
+
+  await act(async () => {
+    await result.current.handleSubmit();
+  });
+
+  expect(onCreated).toHaveBeenCalledTimes(1);
+});
+
+test('does not call onCreated when validation fails.', async () => {
+  const onCreated = jest.fn();
+  const { result } = await renderHook(() =>
+    useNewTripViewModel(new TripRepositoryTest(), onCreated),
+  );
+  await act(() => {
+    result.current.setTripName('');
+    result.current.setDestination('Tokyo');
+  });
+
+  await act(async () => {
+    await result.current.handleSubmit();
+  });
+
+  expect(onCreated).not.toHaveBeenCalled();
+});
+
 test('an empty/whitespace tripName surfaces the existing validation error without reaching the repository.', async () => {
   const tripRepositoryTest: TripRepositoryTest = new TripRepositoryTest();
   const { result } = await renderHook(() =>
