@@ -1,4 +1,4 @@
-import { ActivityIndicator, FlatList, ListRenderItem, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Button, FlatList, ListRenderItem, StyleSheet, Text, View } from 'react-native';
 import { Trip } from '@/domain/entities/Trip';
 
 const keyExtractor = (item: Trip) => item.tripId;
@@ -23,13 +23,15 @@ interface MyTripsViewProps {
   trips: Trip[];
   error: string;
   loading: boolean;
+  onAddTrip: () => void;
 }
 
 // Pure rendering: everything arrives through props, so it can be rendered in a
 // test or a preview without a repository or database.
-export function MyTripsView({ trips, error, loading }: MyTripsViewProps) {
+export function MyTripsView({ trips, error, loading, onAddTrip }: MyTripsViewProps) {
   return (
     <View style={styles.container}>
+      <Button title="Add trip" accessibilityLabel="Add trip" onPress={onAddTrip} />
       {error ? <Text accessibilityRole="alert">{error}</Text> : null}
       {loading ? (
         <ActivityIndicator
@@ -51,6 +53,5 @@ export function MyTripsView({ trips, error, loading }: MyTripsViewProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingTop: 200,
   },
 });
