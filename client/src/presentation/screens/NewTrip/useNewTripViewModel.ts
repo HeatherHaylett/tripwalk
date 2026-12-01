@@ -31,13 +31,14 @@ export function useNewTripViewModel(
     try {
       await createTrip(repository, tripInput, ownerId);
     } catch (error: any) {
-      setError(error.message);
-      console.error('Create trip failed', error);
       // Only a failure unlocks the form so the user can fix it and retry. After
       // success the screen is being dismissed, and staying locked stops a tap
-      // during the dismiss animation from creating a second trip.
+      // during the dismiss animation from creating a second trip. Unlock first:
+      // nothing below may throw before the form is usable again.
       submittingRef.current = false;
       setIsSubmitting(false);
+      setError(error?.message ?? 'Could not create the trip.');
+      console.error('Create trip failed', error);
       return;
     }
     // Outside the try: a failure in the callback (e.g. navigation) is not a
