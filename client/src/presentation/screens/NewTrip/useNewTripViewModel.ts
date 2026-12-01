@@ -4,7 +4,10 @@ import { TripRepository } from '@/domain/usecases/TripRepository';
 import { createTrip } from '@/domain/usecases/createTrip';
 import { NewTripInput } from '@/domain/entities/Trip';
 
-export function useNewTripViewModel(repository: TripRepository) {
+export function useNewTripViewModel(
+  repository: TripRepository,
+  onCreated?: () => void,
+) {
   const [tripName, setTripName] = useState('');
   const [destination, setDestination] = useState('');
   const [error, setError] = useState('');
@@ -18,6 +21,7 @@ export function useNewTripViewModel(repository: TripRepository) {
     };
     try {
       await createTrip(repository, tripInput, ownerId);
+      onCreated?.();
     } catch (error: any) {
       setError(error.message);
       console.error('Create trip failed', error);
