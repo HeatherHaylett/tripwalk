@@ -21,11 +21,14 @@ export function useNewTripViewModel(
     };
     try {
       await createTrip(repository, tripInput, ownerId);
-      onCreated?.();
     } catch (error: any) {
       setError(error.message);
       console.error('Create trip failed', error);
+      return;
     }
+    // Outside the try: a failure in the callback (e.g. navigation) is not a
+    // failed create, so it must not surface as a create error.
+    onCreated?.();
   }
 
   return {
