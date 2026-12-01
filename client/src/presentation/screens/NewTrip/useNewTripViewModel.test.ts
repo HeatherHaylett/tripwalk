@@ -156,3 +156,162 @@ test('an empty/whitespace tripName surfaces the existing validation error withou
   expect(result.current.error).toBe('Trip name is required');
   expect(tripRepositoryTest.lastOwnerId).toBe('');
 });
+
+describe('submitting guard', () => {
+  // A repository whose create() stays pending until release() is called, so a
+  // test can fire a second submit while the first is still in flight.
+  class HeldOpenRepository extends TripRepositoryTest {
+    createCalls = 0;
+    release: () => void = () => {};
+    async create(input: NewTripInput, ownerId: string): Promise<Trip> {
+      this.createCalls += 1;
+      await new Promise<void>((resolve) => {
+        this.release = resolve;
+      });
+      return super.create(input, ownerId);
+    }
+  }
+
+  async function fillForm(result: {
+    current: ReturnType<typeof useNewTripViewModel>;
+  }) {
+    await act(() => {
+      result.current.setTripName('First trip');
+      result.current.setDestination('Tokyo');
+    });
+  }
+
+  test('a second submit while one is in flight does not create another trip.', async () => {
+    const repository = new HeldOpenRepository();
+    const { result } = await renderHook(() => useNewTripViewModel(repository));
+    await fillForm(result);
+
+    let first: Promise<void>;
+    await act(async () => {
+      first = result.current.handleSubmit();
+      await result.current.handleSubmit();
+    });
+    await act(async () => {
+      repository.release();
+      await first;
+    });
+
+    expect(repository.createCalls).toBe(1);
+  });
+
+  test('isSubmitting is true while in flight and stays true after success, while the screen dismisses.', async () => {
+    const repository = new HeldOpenRepository();
+    const { result } = await renderHook(() => useNewTripViewModel(repository));
+    await fillForm(result);
+    expect(result.current.isSubmitting).toBe(false);
+
+    let submit: Promise<void>;
+    await act(async () => {
+      submit = result.current.handleSubmit();
+    });
+    expect(result.current.isSubmitting).toBe(true);
+
+    await act(async () => {
+      repository.release();
+      await submit;
+    });
+    // The form is done once a trip is created. Staying locked closes the window
+    // where a tap during the dismiss animation could create a second trip.
+    expect(result.current.isSubmitting).toBe(true);
+  });
+
+  test('a second submit after a successful create does not create another trip.', async () => {
+    const repository = new HeldOpenRepository();
+    const { result } = await renderHook(() => useNewTripViewModel(repository));
+    await fillForm(result);
+
+    await act(async () => {
+      const submit = result.current.handleSubmit();
+      repository.release();
+      await submit;
+    });
+    await act(async () => {
+      await result.current.handleSubmit();
+    });
+
+    expect(repository.createCalls).toBe(1);
+  });
+
+  test('a submit after a validation error can be retried.', async () => {
+    const repository = new TripRepositoryTest();
+    const { result } = await renderHook(() => useNewTripViewModel(repository));
+    await act(() => {
+      result.current.setTripName('');
+      result.current.setDestination('Tokyo');
+    });
+    await act(async () => {
+      await result.current.handleSubmit();
+    });
+    expect(result.current.error).toBe('Trip name is required');
+    expect(result.current.isSubmitting).toBe(false);
+
+    await act(() => {
+      result.current.setTripName('First trip');
+    });
+    await act(async () => {
+      await result.current.handleSubmit();
+    });
+
+    expect(repository.lastInput.tripName).toBe('First trip');
+  });
+
+  test('a rejection that is not an Error still unlocks the form.', async () => {
+    const repository = new TripRepositoryTest();
+    const realCreate = repository.create.bind(repository);
+    let failNext = true;
+    repository.create = async (input, ownerId) => {
+      if (failNext) {
+        failNext = false;
+        // eslint-disable-next-line @typescript-eslint/only-throw-error
+        throw undefined;
+      }
+      return realCreate(input, ownerId);
+    };
+    const { result } = await renderHook(() => useNewTripViewModel(repository));
+    await fillForm(result);
+
+    await act(async () => {
+      await result.current.handleSubmit();
+    });
+    expect(result.current.isSubmitting).toBe(false);
+    expect(result.current.error).not.toBe('');
+
+    await act(async () => {
+      await result.current.handleSubmit();
+    });
+
+    expect(repository.lastInput.tripName).toBe('First trip');
+  });
+
+  test('a submit after a repository failure can be retried.', async () => {
+    const repository = new TripRepositoryTest();
+    const realCreate = repository.create.bind(repository);
+    let failNext = true;
+    repository.create = async (input, ownerId) => {
+      if (failNext) {
+        failNext = false;
+        throw new Error('disk full');
+      }
+      return realCreate(input, ownerId);
+    };
+    const { result } = await renderHook(() => useNewTripViewModel(repository));
+    await fillForm(result);
+
+    await act(async () => {
+      await result.current.handleSubmit();
+    });
+    expect(result.current.error).toBe('disk full');
+    expect(result.current.isSubmitting).toBe(false);
+
+    await act(async () => {
+      await result.current.handleSubmit();
+    });
+
+    expect(repository.lastInput.tripName).toBe('First trip');
+  });
+});
