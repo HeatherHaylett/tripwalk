@@ -260,6 +260,34 @@ describe('submitting guard', () => {
     expect(repository.lastInput.tripName).toBe('First trip');
   });
 
+  test('a rejection that is not an Error still unlocks the form.', async () => {
+    const repository = new TripRepositoryTest();
+    const realCreate = repository.create.bind(repository);
+    let failNext = true;
+    repository.create = async (input, ownerId) => {
+      if (failNext) {
+        failNext = false;
+        // eslint-disable-next-line @typescript-eslint/only-throw-error
+        throw undefined;
+      }
+      return realCreate(input, ownerId);
+    };
+    const { result } = await renderHook(() => useNewTripViewModel(repository));
+    await fillForm(result);
+
+    await act(async () => {
+      await result.current.handleSubmit();
+    });
+    expect(result.current.isSubmitting).toBe(false);
+    expect(result.current.error).not.toBe('');
+
+    await act(async () => {
+      await result.current.handleSubmit();
+    });
+
+    expect(repository.lastInput.tripName).toBe('First trip');
+  });
+
   test('a submit after a repository failure can be retried.', async () => {
     const repository = new TripRepositoryTest();
     const realCreate = repository.create.bind(repository);
