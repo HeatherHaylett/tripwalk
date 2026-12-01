@@ -99,6 +99,47 @@ test('does not call onCreated when validation fails.', async () => {
   expect(onCreated).not.toHaveBeenCalled();
 });
 
+test('does not call onCreated when the repository fails to create.', async () => {
+  const failingRepository = new TripRepositoryTest();
+  failingRepository.create = async () => {
+    throw new Error('disk full');
+  };
+  const onCreated = jest.fn();
+  const { result } = await renderHook(() =>
+    useNewTripViewModel(failingRepository, onCreated),
+  );
+  await act(() => {
+    result.current.setTripName('First trip');
+    result.current.setDestination('Tokyo');
+  });
+
+  await act(async () => {
+    await result.current.handleSubmit();
+  });
+
+  expect(onCreated).not.toHaveBeenCalled();
+  expect(result.current.error).toBe('disk full');
+});
+
+test('a throwing onCreated is not reported as a failed create.', async () => {
+  const onCreated = jest.fn(() => {
+    throw new Error('navigation torn down');
+  });
+  const { result } = await renderHook(() =>
+    useNewTripViewModel(new TripRepositoryTest(), onCreated),
+  );
+  await act(() => {
+    result.current.setTripName('First trip');
+    result.current.setDestination('Tokyo');
+  });
+
+  await act(async () => {
+    await result.current.handleSubmit().catch(() => {});
+  });
+
+  expect(result.current.error).toBe('');
+});
+
 test('an empty/whitespace tripName surfaces the existing validation error without reaching the repository.', async () => {
   const tripRepositoryTest: TripRepositoryTest = new TripRepositoryTest();
   const { result } = await renderHook(() =>
