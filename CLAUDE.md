@@ -109,6 +109,8 @@ Project status lives in GitHub Issues and milestones, not in the docs. Milestone
 
 **Starting an issue:** create a branch before writing any code or making any commit — never work on `master`. Name it `<issue number>-<short-kebab-slug>` (e.g. `21-my-trips-states`, `16-update-delete-usecases`). One branch per issue; merge via PR.
 
+**Finishing an issue:** run `/ship-ticket <issue number>` from the issue's branch. It pushes the branch, opens (or reuses) a **draft** PR with `Closes #<issue number>`, runs `ReviewAgent` against the ticket's "Done when" criteria, and posts the report as a PR comment. Read the review, fix what's real, re-run the command (it adds a new comment to the same PR), then mark the PR ready and merge — the issue closes on merge. The command never marks ready, merges, or closes the issue; it is a discipline aid, not a hard gate, so closing by hand remains possible but is not the recommended path.
+
 ## When adding a feature
 
 1. Check `PRD.md` — is this in scope, a non-goal, or a "future idea"? If it's a listed non-goal, confirm with the user before building it.
