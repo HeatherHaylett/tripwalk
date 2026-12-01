@@ -8,7 +8,7 @@ import type { RootStackParamList } from '../../navigation/types';
 export default function NewTrip() {
     const navigation =
         useNavigation<NativeStackNavigationProp<RootStackParamList, 'NewTrip'>>();
-    const { tripName, setTripName, destination, setDestination, error, handleSubmit } =
+    const { tripName, setTripName, destination, setDestination, error, isSubmitting, handleSubmit } =
         useNewTripViewModel(tripRepository, () => navigation.goBack());
 
     return (
@@ -16,7 +16,12 @@ export default function NewTrip() {
             <TextInput value={tripName} onChangeText={setTripName} placeholder="Trip name" />
             <TextInput value={destination} onChangeText={setDestination} placeholder="Destination" />
             {error && <Text>{error}</Text>}
-            <Button title="Create Trip" onPress={handleSubmit} />
+            <Button
+                title="Create Trip"
+                onPress={handleSubmit}
+                disabled={isSubmitting}
+                accessibilityState={{ disabled: isSubmitting }}
+            />
         </View>
     );
 }

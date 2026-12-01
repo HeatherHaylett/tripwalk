@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useSessionStore } from '@/core/session/sessionStore';
 import { TripRepository } from '@/domain/usecases/TripRepository';
 import { createTrip } from '@/domain/usecases/createTrip';
@@ -11,10 +11,19 @@ export function useNewTripViewModel(
   const [tripName, setTripName] = useState('');
   const [destination, setDestination] = useState('');
   const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  // The ref is the real guard: state updates are asynchronous, so two taps in
+  // the same tick would both see isSubmitting === false. The state only
+  // mirrors it for the screen to disable the button.
+  const submittingRef = useRef(false);
 
   const ownerId = useSessionStore.getState().userId;
 
   async function onSubmit() {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    setIsSubmitting(true);
+
     const tripInput: NewTripInput = {
       tripName,
       destination,
@@ -24,6 +33,11 @@ export function useNewTripViewModel(
     } catch (error: any) {
       setError(error.message);
       console.error('Create trip failed', error);
+      // Only a failure unlocks the form so the user can fix it and retry. After
+      // success the screen is being dismissed, and staying locked stops a tap
+      // during the dismiss animation from creating a second trip.
+      submittingRef.current = false;
+      setIsSubmitting(false);
       return;
     }
     // Outside the try: a failure in the callback (e.g. navigation) is not a
@@ -37,6 +51,7 @@ export function useNewTripViewModel(
     destination,
     setDestination,
     error,
+    isSubmitting,
     handleSubmit: onSubmit,
   };
 }
