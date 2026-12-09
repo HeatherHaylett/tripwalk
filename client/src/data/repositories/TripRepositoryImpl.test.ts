@@ -355,4 +355,27 @@ describe('observeAll', () => {
     await waitFor(() => expect(emissions.at(-1)).toEqual(['Second Trip']));
     subscription.unsubscribe();
   });
+  test('re-emits when clientCreatedAt changes, since toTrip reads it', async () => {
+    const { tripRepository, database } = createContainer(createLokiAdapter());
+    const ownerId = 'owner-a';
+    const trip = await tripRepository.create(
+      { tripName: 'First Trip', destination: 'Tokyo' },
+      ownerId,
+    );
+    const emissions: number[] = [];
+    const subscription = tripRepository
+      .observeAll(ownerId)
+      .subscribe((trips) => emissions.push(trips[0].clientCreatedAt));
+    await waitFor(() => expect(emissions.length).toBeGreaterThanOrEqual(1));
+
+    await database.write(async () => {
+      const record = await database.get<TripModel>('trips').find(trip.tripId);
+      await record.update((t) => {
+        t.clientCreatedAt = new Date(123456);
+      });
+    });
+
+    await waitFor(() => expect(emissions.at(-1)).toBe(123456));
+    subscription.unsubscribe();
+  });
 });
