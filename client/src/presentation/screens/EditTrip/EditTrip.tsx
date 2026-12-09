@@ -19,6 +19,7 @@ export default function EditTrip() {
         setDestination,
         isLoading,
         notFound,
+        loadFailed,
         error,
         isSubmitting,
         handleSubmit,
@@ -32,7 +33,7 @@ export default function EditTrip() {
         );
     }
 
-    if (notFound) {
+    if (notFound || loadFailed) {
         return (
             <View>
                 <Text accessibilityRole="alert">{error}</Text>

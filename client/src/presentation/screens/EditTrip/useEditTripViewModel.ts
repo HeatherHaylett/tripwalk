@@ -14,6 +14,7 @@ export function useEditTripViewModel(
   const [destination, setDestination] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   // The ref is the real guard against a double tap; state only mirrors it.
@@ -23,6 +24,7 @@ export function useEditTripViewModel(
     let cancelled = false;
     setIsLoading(true);
     setNotFound(false);
+    setLoadFailed(false);
     setError('');
     repository
       .getById(tripId)
@@ -40,6 +42,7 @@ export function useEditTripViewModel(
       .catch((err) => {
         if (cancelled) return;
         console.error('Loading trip failed', err);
+        setLoadFailed(true);
         setError(LOAD_FAILED_MESSAGE);
         setIsLoading(false);
       });
@@ -50,7 +53,7 @@ export function useEditTripViewModel(
 
   async function handleSubmit() {
     // Nothing loaded means nothing to save: not found, failed load, or still loading.
-    if (isLoading || notFound) return;
+    if (isLoading || notFound || loadFailed) return;
     if (submittingRef.current) return;
     submittingRef.current = true;
     setIsSubmitting(true);
@@ -76,6 +79,7 @@ export function useEditTripViewModel(
     setDestination,
     isLoading,
     notFound,
+    loadFailed,
     error,
     isSubmitting,
     handleSubmit,
