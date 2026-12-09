@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import MyTrips from './MyTrips';
 import { tripRepository } from '@/core/di/appContainer';
 import { useSessionStore } from '@/core/session/sessionStore';
@@ -43,4 +43,29 @@ test('pressing Add trip opens New Trip', async () => {
   await fireEvent.press(await screen.findByRole('button', { name: 'Add trip' }));
 
   expect(mockNavigate).toHaveBeenCalledWith('NewTrip');
+});
+
+describe('deleting a trip', () => {
+  test('confirming removes the trip from the list and the database', async () => {
+    const trip = await tripRepository.create({ tripName: 'Doomed Trip', destination: 'Tokyo' }, OWNER);
+    await render(<MyTrips />);
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Delete Doomed Trip' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Confirm delete' }));
+
+    await waitFor(() => expect(screen.queryByText('Doomed Trip')).toBeNull());
+    expect(await tripRepository.getById(trip.tripId)).toBeNull();
+  });
+
+  test('cancelling leaves the trip in the list and the database', async () => {
+    const trip = await tripRepository.create({ tripName: 'Kept Trip', destination: 'Rome' }, OWNER);
+    await render(<MyTrips />);
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Delete Kept Trip' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Cancel delete' }));
+
+    expect(screen.getByText('Kept Trip')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Confirm delete' })).toBeNull();
+    expect(await tripRepository.getById(trip.tripId)).not.toBeNull();
+  });
 });

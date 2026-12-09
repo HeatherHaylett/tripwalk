@@ -394,3 +394,86 @@ describe('Error State', () => {
     expect(result.current.error).toEqual('');
   });
 });
+
+describe('Delete flow', () => {
+  async function setup() {
+    const { tripRepository } = createContainer(createLokiAdapter());
+    const trip = await tripRepository.create(
+      { tripName: 'A Trip', destination: 'Tokyo' },
+      OWNER_A,
+    );
+    const { result } = await renderHook(() =>
+      useMyTripsViewModel(tripRepository),
+    );
+    await waitFor(() => expect(result.current.myTrips).toHaveLength(1));
+    return { tripRepository, trip, result };
+  }
+
+  test('requesting a delete only marks the trip pending: nothing is deleted yet', async () => {
+    const { trip, result } = await setup();
+
+    await act(async () => {
+      result.current.requestDelete(trip.tripId);
+    });
+
+    expect(result.current.pendingDelete?.tripId).toEqual(trip.tripId);
+    expect(result.current.myTrips).toHaveLength(1);
+  });
+
+  test('confirming deletes the trip, and the list updates without a refresh', async () => {
+    const { trip, result } = await setup();
+    await act(async () => {
+      result.current.requestDelete(trip.tripId);
+    });
+
+    await act(async () => {
+      await result.current.confirmDelete();
+    });
+
+    await waitFor(() => expect(result.current.myTrips).toEqual([]));
+    expect(result.current.pendingDelete).toBeNull();
+  });
+
+  test('cancelling leaves the trip in place and clears the pending delete', async () => {
+    const { tripRepository, trip, result } = await setup();
+    await act(async () => {
+      result.current.requestDelete(trip.tripId);
+    });
+
+    await act(async () => {
+      result.current.cancelDelete();
+    });
+
+    expect(result.current.pendingDelete).toBeNull();
+    expect(result.current.myTrips).toHaveLength(1);
+    expect(await tripRepository.getById(trip.tripId)).not.toBeNull();
+  });
+
+  test('confirming with nothing pending deletes nothing', async () => {
+    const { result } = await setup();
+
+    await act(async () => {
+      await result.current.confirmDelete();
+    });
+
+    expect(result.current.myTrips).toHaveLength(1);
+  });
+
+  test('a failed delete keeps the trip and reports an error', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    const { tripRepository, trip, result } = await setup();
+    tripRepository.delete = () => Promise.reject(new Error('db failed'));
+    await act(async () => {
+      result.current.requestDelete(trip.tripId);
+    });
+
+    await act(async () => {
+      await result.current.confirmDelete();
+    });
+
+    expect(result.current.error).toMatch(/could not delete/i);
+    expect(result.current.myTrips).toHaveLength(1);
+    expect(result.current.pendingDelete).toBeNull();
+    jest.restoreAllMocks();
+  });
+});
