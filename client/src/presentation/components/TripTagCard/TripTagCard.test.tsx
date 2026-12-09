@@ -54,11 +54,65 @@ describe('TripTagCard', () => {
     expect(screen.getByText(longDestination.toUpperCase()).props.numberOfLines).toBe(2);
   });
 
-  it('renders the same card after it has been laid out', async () => {
+  it('draws the notched paper polygon only once the card has a width', async () => {
     await renderCard();
-    fireEvent(screen.getByLabelText('Trip for Summer in Lisbon to Lisbon, Portugal'), 'layout', {
-      nativeEvent: { layout: { width: 150, height: 340, x: 0, y: 0 } },
-    });
-    expect(screen.getByText('SUMMER IN LISBON')).toBeTruthy();
+    expect(paperPath()).toBeUndefined();
+    await layOut(150);
+    expect(paperPath()?.props.d).toBe('M22 0 128 0 150 22 150 340 0 340 0 22z');
+  });
+
+  it('gives the same trip the same colorway every time', async () => {
+    await renderCard();
+    await layOut(150);
+    const first = paperColor();
+    await screen.unmount();
+    await renderCard();
+    await layOut(150);
+    expect(paperColor()).toBe(first);
+  });
+
+  it('uses four different colorways across trips', async () => {
+    // These ids map to colorway indexes 0-3 via colorwayIndex.
+    const ids = ['trip-3', 'trip-0', 'trip-1', 'trip-2'];
+    const colors = new Set<number>();
+    for (const id of ids) {
+      await renderCard({ tripId: id });
+      await layOut(150);
+      colors.add(paperColor());
+      await screen.unmount();
+    }
+    expect(colors.size).toBe(4);
+  });
+
+  it('falls back to readable words in the label when the name or destination is empty', async () => {
+    await renderCard({ tripName: '', destination: '' });
+    expect(screen.getByLabelText('Trip for Untitled trip to unknown destination')).toBeTruthy();
   });
 });
+
+// react-native-svg renders the paper polygon as an RNSVGPath host node (decorative, so no
+// accessible query exists); it only appears once the card has been given a width.
+type HostNode = { type: string; props: Record<string, any>; children?: (HostNode | string)[] | null };
+
+function paperPath(): HostNode | undefined {
+  const find = (node: HostNode | string | null | undefined): HostNode | undefined => {
+    if (!node || typeof node === 'string') return undefined;
+    if (node.type === 'RNSVGPath') return node;
+    for (const child of node.children ?? []) {
+      const hit = find(child);
+      if (hit) return hit;
+    }
+    return undefined;
+  };
+  return find(screen.toJSON() as HostNode | null);
+}
+
+function paperColor(): number {
+  return paperPath()?.props.fill.payload;
+}
+
+function layOut(width: number) {
+  return fireEvent(screen.getByLabelText(/^Trip for /), 'layout', {
+    nativeEvent: { layout: { width, height: 340, x: 0, y: 0 } },
+  });
+}

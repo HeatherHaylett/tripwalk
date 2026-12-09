@@ -10,20 +10,19 @@ import { cityCode, claimNumber, colorwayIndex, dashedClaimNumber } from './tripT
 
 type TagColorway = { paper: string; band: string; bandInk: string; ink: string; stamp: string };
 
-const DEFAULT_COLORWAY: TagColorway = {
-  paper: '#f4a07f',
-  band: '#e8456a',
-  bandInk: '#fbc3a6',
-  ink: '#d9325a',
-  stamp: '#1f1b16',
-};
-
+// Four distinct colorways; a trip's colorway is picked from its id by colorwayIndex.
 const COLORWAYS: readonly TagColorway[] = [
-  DEFAULT_COLORWAY,
+  { paper: '#f4a07f', band: '#e8456a', bandInk: '#fbc3a6', ink: '#d9325a', stamp: '#1f1b16' },
   { paper: '#e99bcb', band: '#6656a6', bandInk: '#f0b0d6', ink: '#56489a', stamp: '#c8402a' },
   { paper: '#a6d6c4', band: '#1e6a66', bandInk: '#bfe6d6', ink: '#1e6a66', stamp: '#c8402a' },
   { paper: '#f2d27a', band: '#2f4d9a', bandInk: '#f4d98c', ink: '#2f4d9a', stamp: '#c8402a' },
 ];
+
+function colorwayFor(tripId: string): TagColorway {
+  const colorway = COLORWAYS[colorwayIndex(tripId, COLORWAYS.length)];
+  if (!colorway) throw new Error('TripTagCard: colorwayIndex returned an out-of-range index');
+  return colorway;
+}
 
 type Props = {
   tripId: string;
@@ -37,7 +36,7 @@ const NOTCH = 22;
 const BG = '#ece6dc';
 
 export function TripTagCard({ tripId, tripName, destination, style }: Props) {
-  const colorway = COLORWAYS[colorwayIndex(tripId, COLORWAYS.length)] ?? DEFAULT_COLORWAY;
+  const colorway = colorwayFor(tripId);
   const code = useMemo(() => cityCode(destination), [destination]);
   const num = useMemo(() => claimNumber(tripId), [tripId]);
   const dash = useMemo(() => dashedClaimNumber(tripId), [tripId]);
@@ -50,7 +49,7 @@ export function TripTagCard({ tripId, tripName, destination, style }: Props) {
       style={[styles.shadow, style]}
       onLayout={onLayout}
       accessible
-      accessibilityLabel={`Trip for ${tripName} to ${destination}`}
+      accessibilityLabel={`Trip for ${tripName.trim() || 'Untitled trip'} to ${destination.trim() || 'unknown destination'}`}
     >
       {width > 0 && (
         <Svg width={width} height={HEIGHT} style={StyleSheet.absoluteFill}>
