@@ -85,6 +85,7 @@ Steps 1 and 2 **must be a single atomic WatermelonDB batched transaction** (e.g.
 ### Idempotent creates
 - IDs are **client-generated UUIDs**, generated at creation time (offline or online) — this *is* the permanent ID everywhere (local DB, outbox, server). There is no separate local-ID/server-ID pair and no ID-swap step after sync.
 - This makes retried creates naturally idempotent: server sees the same UUID twice → no-op / returns existing record → never a duplicate, even if a sync response is lost and the client retries.
+- Because the client picks the ID, a client could send an ID that already exists under a different owner. That no-op/"return existing" behavior applies **only when the existing row has the same `ownerId`** as the authenticated user. `/sync` upserts must match on `(id, ownerId)` and reject (not overwrite or return) an ID owned by someone else; otherwise one user could take over or erase another's trip. Cover this with a route test against real Postgres, and don't confirm to the caller that the foreign row exists.
 - **Do not build a generic expiring idempotency-key system** — it was considered and rejected in favor of this, since a temporary key store adds an expiry-window failure mode that client-generated permanent UUIDs don't have.
 
 ## 6. Server architecture
