@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useMyTripsViewModel } from './useMyTripsViewModel';
@@ -12,12 +13,18 @@ export default function MyTrips() {
         useNavigation<NativeStackNavigationProp<RootStackParamList, 'MyTrips'>>();
     const { myTrips, error, isLoading } = useMyTripsViewModel(tripRepository);
 
+    const onEditTrip = useCallback(
+        (tripId: string) => navigation.navigate('EditTrip', { tripId }),
+        [navigation],
+    );
+
     return (
         <MyTripsView
             trips={myTrips}
             error={error}
             loading={isLoading}
             onAddTrip={() => navigation.navigate('NewTrip')}
+            onEditTrip={onEditTrip}
         />
     );
 }
