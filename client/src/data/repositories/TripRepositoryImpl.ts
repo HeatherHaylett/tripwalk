@@ -94,7 +94,16 @@ export class TripRepositoryImpl implements TripRepository {
     const tripRecords = this.database
       .get<TripModel>('trips')
       .query(Q.where('owner_id', ownerId))
-      .observe();
+      // observe() only re-emits when rows are added or removed; listing the
+      // columns toTrip reads makes an edit to a row in the list re-emit too.
+      .observeWithColumns([
+        'trip_name',
+        'destination',
+        'is_public',
+        'client_created_at',
+        'server_created_at',
+        'sync_status',
+      ]);
 
     return tripRecords.pipe(map((models) => models.map(toTrip)));
   }
