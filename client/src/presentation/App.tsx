@@ -1,5 +1,16 @@
+import { StyleSheet } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { RootNavigator } from './navigation/RootNavigator';
 
+// Swipeable rows (My Trips) need gesture handler's root view above them.
 export default function App() {
-  return <RootNavigator />;
+  return (
+    <GestureHandlerRootView style={styles.root}>
+      <RootNavigator />
+    </GestureHandlerRootView>
+  );
 }
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+});

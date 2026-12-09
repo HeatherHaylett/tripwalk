@@ -11,7 +11,9 @@ import type { RootStackParamList } from '../../navigation/types';
 export default function MyTrips() {
     const navigation =
         useNavigation<NativeStackNavigationProp<RootStackParamList, 'MyTrips'>>();
-    const { myTrips, error, isLoading } = useMyTripsViewModel(tripRepository);
+    const {
+        myTrips, error, isLoading, pendingDelete, requestDelete, confirmDelete, cancelDelete,
+    } = useMyTripsViewModel(tripRepository);
 
     const onEditTrip = useCallback(
         (tripId: string) => navigation.navigate('EditTrip', { tripId }),
@@ -25,6 +27,10 @@ export default function MyTrips() {
             loading={isLoading}
             onAddTrip={() => navigation.navigate('NewTrip')}
             onEditTrip={onEditTrip}
+            onRequestDelete={requestDelete}
+            pendingDelete={pendingDelete}
+            onConfirmDelete={confirmDelete}
+            onCancelDelete={cancelDelete}
         />
     );
 }
