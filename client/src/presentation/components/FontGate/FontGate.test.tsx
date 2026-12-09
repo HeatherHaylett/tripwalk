@@ -39,6 +39,23 @@ describe('FontGate', () => {
     expect(screen.getByText('child content')).toBeTruthy();
   });
 
+  it('logs a warning when font loading fails so the failure is visible', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const error = new Error('font load failed');
+    mockUseFonts.mockReturnValue([false, error]);
+    await renderGate();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('font'), error);
+    warn.mockRestore();
+  });
+
+  it('does not warn when fonts load fine', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    mockUseFonts.mockReturnValue([true, null]);
+    await renderGate();
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
   it('asks for every font family the tag card needs', async () => {
     mockUseFonts.mockReturnValue([true, null]);
     await renderGate();
@@ -52,5 +69,9 @@ describe('FontGate', () => {
         'OldStandardTT_400Regular',
       ]),
     );
+    // A misspelled import would leave an undefined value that useFonts can't load.
+    for (const [family, source] of Object.entries(APP_FONTS)) {
+      expect({ family, defined: source !== undefined }).toEqual({ family, defined: true });
+    }
   });
 });
