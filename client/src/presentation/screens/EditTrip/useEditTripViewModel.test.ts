@@ -103,6 +103,32 @@ test('reports a failed load without crashing', async () => {
   jest.restoreAllMocks();
 });
 
+test('after a failed load the form cannot be submitted, so nothing is overwritten', async () => {
+  jest.spyOn(console, 'error').mockImplementation(() => {});
+  const { tripRepository, trip } = await setup();
+  tripRepository.getById = async () => {
+    throw new Error('db failed');
+  };
+  const update = jest.spyOn(tripRepository, 'update');
+  const onSaved = jest.fn();
+  const { result } = await renderHook(() =>
+    useEditTripViewModel(tripRepository, trip.tripId, onSaved),
+  );
+  await waitFor(() => expect(result.current.isLoading).toBe(false));
+  expect(result.current.loadFailed).toBe(true);
+
+  await act(async () => {
+    result.current.setTripName('Typed anyway');
+  });
+  await act(async () => {
+    await result.current.handleSubmit();
+  });
+
+  expect(update).not.toHaveBeenCalled();
+  expect(onSaved).not.toHaveBeenCalled();
+  jest.restoreAllMocks();
+});
+
 test('submitting saves the edited name and destination', async () => {
   const { tripRepository, trip } = await setup();
   const { result } = await renderHook(() =>
