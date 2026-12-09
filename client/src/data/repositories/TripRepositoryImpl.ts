@@ -100,6 +100,7 @@ export class TripRepositoryImpl implements TripRepository {
         'trip_name',
         'destination',
         'is_public',
+        'client_created_at',
         'server_created_at',
         'sync_status',
       ]);

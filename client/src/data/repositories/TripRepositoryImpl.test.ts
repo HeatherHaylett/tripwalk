@@ -365,7 +365,7 @@ describe('observeAll', () => {
     const emissions: number[] = [];
     const subscription = tripRepository
       .observeAll(ownerId)
-      .subscribe((trips) => emissions.push(trips[0].clientCreatedAt));
+      .subscribe((trips) => emissions.push(trips[0]!.clientCreatedAt));
     await waitFor(() => expect(emissions.length).toBeGreaterThanOrEqual(1));
 
     await database.write(async () => {
